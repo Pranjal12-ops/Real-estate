@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Simple Real Estate Listings</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;}
+    body{margin:0;padding:20px;background:#f4f6f8;color:#111}
+    header{display:flex;align-items:center;justify-content:space-between}
+    .search{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+    input,select,button,textarea{padding:8px;border-radius:6px;border:1px solid #cfd8dc}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+    .card{background:#fff;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    .card img{width:100%;height:140px;object-fit:cover;border-radius:6px}
+    .meta{display:flex;justify-content:space-between;margin-top:8px;font-weight:600}
+    .hidden{display:none !important}
+    form{display:flex;flex-direction:column;gap:8px}
+    footer{margin-top:18px;font-size:.9rem;color:#555}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BrightHome Realty</h1>
+    <small>Find your next home</small>
+  </header>
+
+  <section class="search" aria-label="search filters">
+    <input id="qLocation" placeholder="Location (city or area)" />
+    <select id="qType">
+      <option value="">Any type</option>
+      <option value="Apartment">Apartment</option>
+      <option value="House">House</option>
+      <option value="Plot">Plot</option>
+    </select>
+    <input id="qMin" type="number" placeholder="Min price" />
+    <input id="qMax" type="number" placeholder="Max price" />
+    <button id="btnFilter">Filter</button>
+    <button id="btnReset">Reset</button>
+  </section>
+
+  <section class="grid" id="listings">
+    <!-- Example cards with data attributes for filtering -->
+    <article class="card" data-id="p1" data-price="7500000" data-type="Apartment" data-location="Mumbai">
+      <img src="https://plus.unsplash.com/premium_photo-1663089331117-b4176fef4c9a?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bW9kZXJuJTIwMiUyMGJoayUyMGFwYXJ0bWVudHxlbnwwfHwwfHx8MA%3D%3D" alt="Apartment">
+      <h3>Modern 2BHK Apartment</h3>
+      <div class="meta"><span>₹7,500,000</span><span>Mumbai • Apartment</span></div>
+      <p>Near metro, 2 beds • 2 baths • 950 sqft</p>
+      <button onclick="openInquiry('p1')">Inquire</button>
+    </article>
+
+    <article class="card" data-id="p2" data-price="22000000" data-type="House" data-location="Bengaluru">
+      <img src="https://plus.unsplash.com/premium_photo-1724659217618-b39cd5a30ac9?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OXx8ZmFtaWx5JTIwdmlsbGElMjB3aXRoJTIwZ2FyZGVufGVufDB8fDB8fHww" alt="House">
+      <h3>Family Villa with Garden</h3>
+      <div class="meta"><span>₹22,000,000</span><span>Bengaluru • House</span></div>
+      <p>4 beds • 3 baths • private garden & parking</p>
+      <button onclick="openInquiry('p2')">Inquire</button>
+    </article>
+
+    <article class="card" data-id="p3" data-price="3500000" data-type="Plot" data-location="Pune">
+      <img src="https://plus.unsplash.com/premium_photo-1753795570752-aea0653f51b4?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8cmVzaWRlbmNpYWwlMjBwbG90JTIwMzAwJTIwc3F0fGVufDB8fDB8fHww" alt="Plot">
+      <h3>Residential Plot 300 sq.yd</h3>
+      <div class="meta"><span>₹3,500,000</span><span>Pune • Plot</span></div>
+      <p>Corner plot in developing locality</p>
+      <button onclick="openInquiry('p3')">Inquire</button>
+    </article>
+  </section>
+
+  <section id="inquiryModal" class="hidden" aria-hidden="true" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)">
+    <div style="width:320px;background:#fff;padding:14px;border-radius:8px;">
+      <h3>Inquiry</h3>
+      <form id="inquiryForm">
+        <input name="propertyId" id="propertyId" readonly hidden />
+        <input name="name" placeholder="Your name" required />
+        <input name="email" type="email" placeholder="Email" required />
+        <textarea name="message" rows="4" placeholder="Your message (optional)"></textarea>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+          <button type="button" onclick="closeInquiry()">Cancel</button>
+          <button type="submit">Send</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <footer>
+    <small>Demo site — replace images and connect a backend to capture inquiries.</small>
+  </footer>
+
+  <script>
+    const listings = Array.from(document.querySelectorAll('#listings .card'));
+    const btnFilter = document.getElementById('btnFilter');
+    const btnReset = document.getElementById('btnReset');
+
+    function matches(card, loc, type, min, max){
+      const price = Number(card.dataset.price || 0);
+      const location = (card.dataset.location || '').toLowerCase();
+      const t = card.dataset.type || '';
+      if(type && t !== type) return false;
+      if(loc && !location.includes(loc.toLowerCase())) return false;
+      if(min && price < min) return false;
+      if(max && price > max) return false;
+      return true;
+    }
+
+    function applyFilter(){
+      const loc = document.getElementById('qLocation').value.trim();
+      const type = document.getElementById('qType').value;
+      const min = Number(document.getElementById('qMin').value) || 0;
+      const max = Number(document.getElementById('qMax').value) || Infinity;
+      listings.forEach(card => {
+        if(matches(card, loc, type, min, max)) card.classList.remove('hidden');
+        else card.classList.add('hidden');
+      });
+    }
+
+    btnFilter.addEventListener('click', applyFilter);
+    btnReset.addEventListener('click', ()=>{document.querySelectorAll('.search input, .search select').forEach(i=>i.value='');applyFilter();});
+
+    // Inquiry modal logic
+    const modal = document.getElementById('inquiryModal');
+    const form = document.getElementById('inquiryForm');
+    function openInquiry(id){
+      document.getElementById('propertyId').value = id;
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden','false');
+    }
+    function closeInquiry(){
+      modal.classList.add('hidden');
+      modal.setAttribute('aria-hidden','true');
+    }
+    form.addEventListener('submit', e=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      // Replace this with an AJAX/fetch call to your backend
+      console.log('Inquiry sent', data);
+      alert('Inquiry sent! We will contact you soon.');
+      form.reset(); closeInquiry();
+    });
+
+    // optional: quick filter on enter in location
+    document.getElementById('qLocation').addEventListener('keydown', e=>{if(e.key==='Enter'){e.preventDefault();applyFilter();}});
+  </script>
+</body>
+</html>
